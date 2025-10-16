@@ -1,0 +1,15 @@
+*~
+.idea/
+.vscode/
+*.swp
+tags
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+.cache/
+env/
+.tox/
+*.sqlite3
+*.pickle
