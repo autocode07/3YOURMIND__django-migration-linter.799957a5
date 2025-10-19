@@ -200,12 +200,6 @@ class MigrationLinter(object):
             self.nb_valid += 1
         elif cached_value["result"] == "WARNING":
             self.print_linting_msg(
-                app_label, migration_name, "WARNING (cached)", MessageType.WARNING
-            )
-            self.nb_warnings += 1
-            self.print_warnings(cached_value["warnings"])
-        else:
-            self.print_linting_msg(
                 app_label, migration_name, "ERR (cached)", MessageType.ERROR
             )
             self.nb_erroneous += 1
@@ -213,6 +207,12 @@ class MigrationLinter(object):
                 self.print_errors(cached_value["errors"])
             if "warnings" in cached_value and cached_value["warnings"]:
                 self.print_warnings(cached_value["warnings"])
+        else:
+            self.print_linting_msg(
+                app_label, migration_name, "WARNING (cached)", MessageType.WARNING
+            )
+            self.nb_warnings += 1
+            self.print_warnings(cached_value["warnings"])
 
         self.new_cache[md5hash] = cached_value
 
