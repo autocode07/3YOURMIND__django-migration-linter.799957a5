@@ -217,9 +217,10 @@ class MigrationLinter(object):
         self.new_cache[md5hash] = cached_value
 
     def print_linting_msg(self, app_label, migration_name, msg, lint_result):
+        """TODO: Implement this function"""
         if lint_result.value in self.quiet:
             return
-        print("({0}, {1})... {2}".format(app_label, migration_name, msg))
+        print("{}.{}: {}".format(app_label, migration_name, msg))
 
     def print_errors(self, errors):
         if MessageType.ERROR.value in self.quiet:
