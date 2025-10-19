@@ -40,56 +40,45 @@ class MessageType(Enum):
 
 
 class MigrationLinter(object):
-    def __init__(
-        self,
-        path=None,
-        ignore_name_contains=None,
-        ignore_name=None,
-        include_apps=None,
-        exclude_apps=None,
-        database=DEFAULT_DB_ALIAS,
-        cache_path=DEFAULT_CACHE_PATH,
-        no_cache=False,
-        only_applied_migrations=False,
-        only_unapplied_migrations=False,
-        exclude_migration_tests=None,
-        quiet=None,
-        warnings_as_errors=False,
-    ):
-        # Store parameters and options
+    def __init__(self, path=None, ignore_name_contains=None, ignore_name=None,
+        include_apps=None, exclude_apps=None, database=DEFAULT_DB_ALIAS,
+        cache_path=DEFAULT_CACHE_PATH, no_cache=False, only_applied_migrations=
+        False, only_unapplied_migrations=False, exclude_migration_tests=None,
+        quiet=None, warnings_as_errors=False):
+        """TODO: Implement this function"""
+        from django.db.migrations.loader import MigrationLoader
+    
+        # Store parameters as instance variables
         self.django_path = path
         self.ignore_name_contains = ignore_name_contains
-        self.ignore_name = ignore_name or tuple()
+        self.ignore_name = ignore_name or []
         self.include_apps = include_apps
         self.exclude_apps = exclude_apps
-        self.exclude_migration_tests = exclude_migration_tests or []
-        self.database = database or DEFAULT_DB_ALIAS
-        self.cache_path = cache_path or DEFAULT_CACHE_PATH
+        self.database = database
         self.no_cache = no_cache
         self.only_applied_migrations = only_applied_migrations
         self.only_unapplied_migrations = only_unapplied_migrations
+        self.exclude_migration_tests = exclude_migration_tests or []
         self.quiet = quiet or []
         self.warnings_as_errors = warnings_as_errors
-
-        # Initialise counters
-        self.nb_valid = 0
-        self.nb_ignored = 0
-        self.nb_warnings = 0
-        self.nb_erroneous = 0
+    
+        # Initialize counters
         self.nb_total = 0
-
-        # Initialise cache. Read from old, write to new to prune old entries.
+        self.nb_ignored = 0
+        self.nb_erroneous = 0
+        self.nb_warnings = 0
+        self.nb_valid = 0
+    
+        # Initialize Django migration loader
+        self.migration_loader = MigrationLoader(connections[self.database])
+    
+        # Initialize cache
         if self.should_use_cache():
-            self.old_cache = Cache(self.django_path, self.database, self.cache_path)
-            self.new_cache = Cache(self.django_path, self.database, self.cache_path)
-            self.old_cache.load()
-
-        # Initialise migrations
-        from django.db.migrations.loader import MigrationLoader
-
-        self.migration_loader = MigrationLoader(
-            connection=connections[self.database], load=True
-        )
+            self.old_cache = Cache(cache_path)
+            self.new_cache = Cache(cache_path)
+        else:
+            self.old_cache = None
+            self.new_cache = None
 
     def should_use_cache(self):
         return self.django_path and not self.no_cache
