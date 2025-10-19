@@ -445,30 +445,47 @@ class MigrationLinter(object):
 
     @staticmethod
     def get_data_migration_model_import_issues(code):
-        model_object_regex = re.compile(r"[^a-zA-Z]?([a-zA-Z0-9]+?)\.objects")
-
-        function_name = code.__name__
-        reverse_code_source = inspect.getsource(code)
-
-        called_models = model_object_regex.findall(reverse_code_source)
+        """Detect direct model imports in data migration code that should use apps.get_model() instead."""
         issues = []
-        for model in called_models:
-            has_get_model_call = (
-                re.search(
-                    r"get_model\(\s*?.*?,.*?{}.+?\s*?\)".format(model),
-                    reverse_code_source,
-                )
-                is not None
-            )
-            if not has_get_model_call:
-                issues.append(
-                    {
-                        "code": "DATA_MIGRATION_MODEL_IMPORT",
+    
+        try:
+            # Get the source code of the function
+            source = inspect.getsource(code)
+        
+            # Look for direct model imports
+            # Pattern 1: from app.models import Model
+            model_import_pattern = r'from\s+(\w+)\.models\s+import\s+([^\n]+)'
+            matches = re.findall(model_import_pattern, source)
+        
+            for app_name, imported_models in matches:
+                # Skip Django's built-in apps
+                if app_name not in ['django', 'auth', 'contenttypes', 'sessions', 'messages', 'staticfiles', 'admin']:
+                    issue = {
+                        "code": "DIRECT_MODEL_IMPORT",
                         "msg": (
-                            "'{}': Could not find an 'apps.get_model(\"...\", \"{}\")' "
-                            "call. Importing the model directly is incorrect for "
-                            "data migrations."
-                        ).format(function_name, model),
+                            "Direct model import '{}' detected. "
+                            "Use apps.get_model('{}', 'ModelName') instead for data migrations."
+                        ).format(f"from {app_name}.models import {imported_models.strip()}", app_name)
                     }
-                )
+                    issues.append(issue)
+        
+            # Pattern 2: import app.models
+            app_models_import_pattern = r'import\s+(\w+)\.models'
+            matches = re.findall(app_models_import_pattern, source)
+        
+            for app_name in matches:
+                if app_name not in ['django', 'auth', 'contenttypes', 'sessions', 'messages', 'staticfiles', 'admin']:
+                    issue = {
+                        "code": "DIRECT_MODEL_IMPORT", 
+                        "msg": (
+                            "Direct model import 'import {}.models' detected. "
+                            "Use apps.get_model('{}', 'ModelName') instead for data migrations."
+                        ).format(app_name, app_name)
+                    }
+                    issues.append(issue)
+                
+        except (OSError, TypeError):
+            # If we can't get source code (e.g., built-in function), skip analysis
+            pass
+    
         return issues
