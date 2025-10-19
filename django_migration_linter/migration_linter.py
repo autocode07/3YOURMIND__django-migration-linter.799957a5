@@ -91,9 +91,6 @@ class MigrationLinter(object):
             connection=connections[self.database], load=True
         )
 
-    def should_use_cache(self):
-        return self.django_path and not self.no_cache
-
     def lint_all_migrations(self, git_commit_id=None, migrations_file_path=None):
         # Collect migrations
         migrations_list = self.read_migrations_list(migrations_file_path)
@@ -249,10 +246,6 @@ class MigrationLinter(object):
         print("Migrations with warnings: {}/{}".format(self.nb_warnings, self.nb_total))
         print("Ignored migrations: {}/{}".format(self.nb_ignored, self.nb_total))
 
-    @property
-    def has_errors(self):
-        return self.nb_erroneous > 0
-
     def get_sql(self, app_label, migration_name):
         logger.info(
             "Calling sqlmigrate command {} {}".format(app_label, migration_name)
@@ -370,23 +363,6 @@ class MigrationLinter(object):
                 in self.migration_loader.applied_migrations
             )
         )
-
-    def analyse_data_migration(self, migration):
-        errors = []
-        ignored = []
-        warnings = []
-
-        for operation in migration.operations:
-            if isinstance(operation, RunPython):
-                op_errors, op_ignored, op_warnings = self.lint_runpython(operation)
-                if op_errors:
-                    errors += op_errors
-                if op_ignored:
-                    ignored += op_ignored
-                if op_warnings:
-                    warnings += op_warnings
-
-        return errors, ignored, warnings
 
     def lint_runpython(self, runpython):
         function_name = runpython.code.__name__
