@@ -299,11 +299,7 @@ class MigrationLinter(object):
 
         migrations = []
         try:
-            with open(migrations_file_path, "r") as file:
-                for line in file:
-                    if cls.is_migration_file(line):
-                        app_label, name = split_migration_path(line)
-                        migrations.append((app_label, name))
+            pass
         except IOError:
             logger.exception("Migrations list path not found %s", migrations_file_path)
             raise Exception("Error while reading migrations list file")
